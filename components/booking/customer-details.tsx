@@ -14,6 +14,7 @@ import {
   createExternalAppointmentWithDeposit,
 } from '@/lib/api';
 import { formatWallClockDateTime, parseLocalYmd } from '@/lib/wall-clock';
+import { richTextToPlain } from '@/lib/rich-text';
 import {
   NO_PREFERENCE_ID,
   resolveProfessionalName,
@@ -106,7 +107,9 @@ export default function CustomerDetails({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cardComplete, setCardComplete] = useState(false);
+  const [showPoliciesModal, setShowPoliciesModal] = useState(false);
   const service = selectedServices[0];
+  const policiesText = richTextToPlain(marketplace.policyRules);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -432,18 +435,75 @@ export default function CustomerDetails({
           />
           <span className="text-sm text-neutral-800 leading-relaxed">
             I&apos;ve read and agree to the{' '}
-            <a
-              href="https://booqlyapp.com/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowPoliciesModal(true);
+              }}
               className="font-semibold underline underline-offset-2"
             >
               Policies &amp; Rules
-            </a>
+            </button>
             , including the late and cancellation policy.
           </span>
         </label>
+
+        {showPoliciesModal && (
+          <div
+            className="fixed inset-0 backdrop-blur-sm bg-black/30 z-50 flex items-center justify-center p-4"
+            onClick={() => setShowPoliciesModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="policies-rules-title"
+          >
+            <div
+              className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sticky top-0 bg-white border-b border-gray-200 px-5 py-4 flex items-center justify-between">
+                <h2
+                  id="policies-rules-title"
+                  className="text-xl font-bold text-gray-900"
+                >
+                  Policies &amp; Rules
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowPoliciesModal(false)}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                  aria-label="Close"
+                >
+                  <svg
+                    className="w-6 h-6 text-gray-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div className="px-5 py-5 overflow-y-auto">
+                {policiesText ? (
+                  <p className="text-[15px] sm:text-base text-gray-700 leading-relaxed whitespace-pre-wrap">
+                    {policiesText}
+                  </p>
+                ) : (
+                  <p className="text-sm text-neutral-500">
+                    No policies &amp; rules have been set for this provider yet.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {requiresDeposit && (
           <div className="mb-8">
