@@ -40,10 +40,12 @@ export async function getAvailableTimeSlots(
     }
 
     const data = await response.json();
-    return data.data as string[];
+    const slots = data.data;
+    return Array.isArray(slots) ? (slots as string[]) : [];
   } catch (error) {
     console.error('Error fetching time slots:', error);
-    throw error;
+    // Never throw to the page — empty slots is enough for UI.
+    return [];
   }
 }
 
@@ -65,10 +67,11 @@ export async function getBookableDates(
     }
 
     const data = await response.json();
-    return (data.data?.dates || []) as string[];
+    const dates = data.data?.dates || data.data || [];
+    return Array.isArray(dates) ? (dates as string[]) : [];
   } catch (error) {
     console.error('Error fetching bookable dates:', error);
-    throw error;
+    return [];
   }
 }
 

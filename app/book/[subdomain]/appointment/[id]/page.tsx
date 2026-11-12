@@ -6,14 +6,26 @@ import SubdomainNavbar from '@/components/subdomain-navbar';
 import {
   cancelPublicExternalAppointment,
   getAvailableTimeSlots,
+  getBookableDates,
   getPublicExternalAppointment,
   reschedulePublicExternalAppointment,
 } from '@/lib/api';
 import {
+  formatLocalDateYmd,
   formatWallClockWhen,
+  parseLocalYmd,
   slotLabelToWallClockDateTime,
   wallClockDateYmd,
 } from '@/lib/wall-clock';
+
+function monthBounds(month: Date): { from: string; to: string } {
+  const start = new Date(month.getFullYear(), month.getMonth(), 1);
+  const end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  return {
+    from: formatLocalDateYmd(start),
+    to: formatLocalDateYmd(end),
+  };
+}
 
 type ExternalAppointment = {
   id: string;
@@ -68,6 +80,12 @@ export default function ManageAppointmentPage() {
   const [slots, setSlots] = useState<string[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [bookableDates, setBookableDates] = useState<Set<string>>(new Set());
+  const [loadingDates, setLoadingDates] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -79,7 +97,11 @@ export default function ManageAppointmentPage() {
         setAppointment(data);
         setEmailConfirm(data.email || '');
         const ymd = wallClockDateYmd(data.dateTime);
-        if (ymd) setDateYmd(ymd);
+        if (ymd) {
+          setDateYmd(ymd);
+          const d = parseLocalYmd(ymd);
+          setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+        }
       } catch (e: any) {
         if (!cancelled) setError(e?.message || 'Appointment not found');
       } finally {
@@ -94,8 +116,47 @@ export default function ManageAppointmentPage() {
   const serviceId = appointment?.servicesData?.[0]?.serviceId;
   const marketplaceId = appointment?.marketplace?.id;
 
+  // Same bookable-date source as custom booking calendar.
+  useEffect(() => {
+    if (!showReschedule || !marketplaceId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadingDates(true);
+        const { from, to } = monthBounds(currentMonth);
+        const dates = await getBookableDates(marketplaceId, from, to);
+        if (!cancelled) setBookableDates(new Set(dates));
+      } catch {
+        if (!cancelled) setBookableDates(new Set());
+      } finally {
+        if (!cancelled) setLoadingDates(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [showReschedule, marketplaceId, currentMonth]);
+
   useEffect(() => {
     if (!showReschedule || !marketplaceId || !serviceId || !dateYmd) return;
+
+    // Only gate against the current month's bookable set (month nav replaces that set).
+    const selected = parseLocalYmd(dateYmd);
+    const selectedInViewedMonth =
+      selected.getFullYear() === currentMonth.getFullYear() &&
+      selected.getMonth() === currentMonth.getMonth();
+    if (
+      selectedInViewedMonth &&
+      !loadingDates &&
+      bookableDates.size > 0 &&
+      !bookableDates.has(dateYmd)
+    ) {
+      setSlots([]);
+      setSelectedSlot(null);
+      setDateYmd('');
+      return;
+    }
+
     let cancelled = false;
     (async () => {
       try {
@@ -106,11 +167,14 @@ export default function ManageAppointmentPage() {
           dateYmd
         );
         if (!cancelled) {
-          setSlots(list || []);
+          setSlots(Array.isArray(list) ? list : []);
           setSelectedSlot(null);
         }
       } catch {
-        if (!cancelled) setSlots([]);
+        if (!cancelled) {
+          setSlots([]);
+          setSelectedSlot(null);
+        }
       } finally {
         if (!cancelled) setLoadingSlots(false);
       }
@@ -118,7 +182,50 @@ export default function ManageAppointmentPage() {
     return () => {
       cancelled = true;
     };
-  }, [showReschedule, marketplaceId, serviceId, dateYmd]);
+  }, [
+    showReschedule,
+    marketplaceId,
+    serviceId,
+    dateYmd,
+    bookableDates,
+    currentMonth,
+    loadingDates,
+  ]);
+
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+
+  const days = useMemo(() => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startingDayOfWeek = firstDay.getDay();
+    const result: (Date | null)[] = [];
+    for (let i = 0; i < startingDayOfWeek; i++) result.push(null);
+    for (let day = 1; day <= lastDay.getDate(); day++) {
+      result.push(new Date(year, month, day));
+    }
+    return result;
+  }, [currentMonth]);
+
+  const monthLabel = currentMonth.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const canGoPrevMonth = (() => {
+    const prev = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() - 1,
+      1
+    );
+    const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    return prev >= thisMonth;
+  })();
 
   const servicesLabel = useMemo(() => {
     if (!appointment?.servicesData?.length) return 'Service';
@@ -308,20 +415,146 @@ export default function ManageAppointmentPage() {
 
                   {showReschedule && (
                     <>
-                      <label className="block text-sm text-gray-600">
-                        New date
-                        <input
-                          type="date"
-                          value={dateYmd}
-                          onChange={(e) => setDateYmd(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
-                        />
-                      </label>
+                      <div>
+                        <div className="text-sm text-gray-600 mb-3">
+                          New date
+                        </div>
+                        <div className="flex items-center justify-between mb-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              canGoPrevMonth &&
+                              setCurrentMonth(
+                                new Date(
+                                  currentMonth.getFullYear(),
+                                  currentMonth.getMonth() - 1,
+                                  1
+                                )
+                              )
+                            }
+                            disabled={!canGoPrevMonth}
+                            className={`p-2 rounded-full ${
+                              canGoPrevMonth
+                                ? 'hover:bg-gray-100 text-gray-800'
+                                : 'text-gray-300 cursor-not-allowed'
+                            }`}
+                            aria-label="Previous month"
+                          >
+                            <svg
+                              className="w-5 h-5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 19l-7-7 7-7"
+                              />
+                            </svg>
+                          </button>
+                          <h3 className="text-sm font-semibold text-gray-900">
+                            {monthLabel}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCurrentMonth(
+                                new Date(
+                                  currentMonth.getFullYear(),
+                                  currentMonth.getMonth() + 1,
+                                  1
+                                )
+                              )
+                            }
+                            className="p-2 rounded-full hover:bg-gray-100 text-gray-800"
+                            aria-label="Next month"
+                          >
+                            <svg
+                              className="w-5 h-5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-7 gap-1 mb-1">
+                          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
+                            <div
+                              key={`${day}-${i}`}
+                              className="text-center text-xs font-medium text-gray-400 py-1"
+                            >
+                              {day}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-7 gap-1">
+                          {days.map((date, index) => {
+                            if (!date) {
+                              return (
+                                <div key={`empty-${index}`} className="h-9" />
+                              );
+                            }
+                            const ymd = formatLocalDateYmd(date);
+                            const isPast = date < today;
+                            const isBookable =
+                              bookableDates.has(ymd) && !isPast;
+                            const isSelected = dateYmd === ymd;
+                            return (
+                              <button
+                                key={ymd}
+                                type="button"
+                                disabled={!isBookable}
+                                onClick={() => {
+                                  if (!isBookable) return;
+                                  setDateYmd(ymd);
+                                  setSelectedSlot(null);
+                                  setSlots([]);
+                                }}
+                                className={`h-9 w-9 mx-auto rounded-full flex items-center justify-center text-sm transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#759CC9] text-white font-semibold'
+                                    : isBookable
+                                      ? 'border border-[#759CC9] text-gray-900 font-medium hover:bg-[#E8F1F9]'
+                                      : 'text-gray-300 cursor-not-allowed'
+                                }`}
+                              >
+                                {date.getDate()}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {loadingDates ? (
+                          <p className="text-center text-xs text-gray-400 mt-3">
+                            Loading available dates…
+                          </p>
+                        ) : bookableDates.size === 0 ? (
+                          <p className="text-center text-xs text-gray-400 mt-3">
+                            No available dates this month.
+                          </p>
+                        ) : null}
+                      </div>
+
                       <div>
                         <div className="text-sm text-gray-600 mb-2">
                           Available times
                         </div>
-                        {loadingSlots ? (
+                        {!dateYmd ? (
+                          <p className="text-sm text-gray-400">
+                            Choose an available date above.
+                          </p>
+                        ) : loadingSlots ? (
                           <p className="text-sm text-gray-400">Loading…</p>
                         ) : slots.length === 0 ? (
                           <p className="text-sm text-gray-400">
@@ -348,7 +581,12 @@ export default function ManageAppointmentPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={busy || !selectedSlot || !emailConfirm.trim()}
+                        disabled={
+                          busy ||
+                          !selectedSlot ||
+                          !dateYmd ||
+                          !emailConfirm.trim()
+                        }
                         onClick={onReschedule}
                         className="w-full rounded-[10px] bg-[#759CC9] text-white font-bold text-sm py-3 disabled:opacity-50"
                       >
