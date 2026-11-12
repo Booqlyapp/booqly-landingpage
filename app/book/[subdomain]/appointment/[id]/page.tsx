@@ -9,6 +9,11 @@ import {
   getPublicExternalAppointment,
   reschedulePublicExternalAppointment,
 } from '@/lib/api';
+import {
+  formatWallClockWhen,
+  slotLabelToWallClockDateTime,
+  wallClockDateYmd,
+} from '@/lib/wall-clock';
 
 type ExternalAppointment = {
   id: string;
@@ -42,35 +47,6 @@ function money(n: number | string | null | undefined): string {
   return `$${Number(n || 0).toFixed(2)}`;
 }
 
-function formatWhen(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const date = d.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-  const time = d.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-  return `${date} • ${time}`;
-}
-
-function parseSlotToIso(dateYmd: string, slotLabel: string): string {
-  const match = slotLabel.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return `${dateYmd}T12:00:00.000Z`;
-  let hour = parseInt(match[1], 10);
-  const minute = parseInt(match[2], 10);
-  const ampm = match[3].toUpperCase();
-  if (ampm === 'PM' && hour < 12) hour += 12;
-  if (ampm === 'AM' && hour === 12) hour = 0;
-  const hh = String(hour).padStart(2, '0');
-  const mm = String(minute).padStart(2, '0');
-  return `${dateYmd}T${hh}:${mm}:00.000Z`;
-}
-
 export default function ManageAppointmentPage() {
   const params = useParams();
   const searchParams = useSearchParams();
@@ -102,10 +78,8 @@ export default function ManageAppointmentPage() {
         if (cancelled) return;
         setAppointment(data);
         setEmailConfirm(data.email || '');
-        const d = new Date(data.dateTime);
-        if (!Number.isNaN(d.getTime())) {
-          setDateYmd(d.toISOString().slice(0, 10));
-        }
+        const ymd = wallClockDateYmd(data.dateTime);
+        if (ymd) setDateYmd(ymd);
       } catch (e: any) {
         if (!cancelled) setError(e?.message || 'Appointment not found');
       } finally {
@@ -192,7 +166,7 @@ export default function ManageAppointmentPage() {
     try {
       setBusy(true);
       setMessage(null);
-      const iso = parseSlotToIso(dateYmd, selectedSlot);
+      const iso = slotLabelToWallClockDateTime(dateYmd, selectedSlot);
       const updated = await reschedulePublicExternalAppointment(
         appointment.id,
         emailConfirm.trim(),
@@ -239,7 +213,7 @@ export default function ManageAppointmentPage() {
 
               <div className="mt-5 rounded-xl bg-[#E8F1F9] px-4 py-4 text-center">
                 <div className="text-[15px] font-bold text-[#3B629B]">
-                  {formatWhen(appointment.dateTime)}
+                  {formatWallClockWhen(appointment.dateTime)}
                 </div>
                 {appointment.marketplace?.address ? (
                   <div className="text-sm text-[#5B82C2] mt-1">
