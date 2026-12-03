@@ -43,8 +43,8 @@ export default function Home() {
             <Image
               src="/images/mobile.png"
               alt="App Preview"
-              width={900}
-              height={1800}
+              width={1024}
+              height={918}
               className="relative h-auto w-[360px] max-w-[90vw] sm:w-[340px] sm:max-w-[340px] md:w-[420px] md:max-w-[420px] lg:w-full lg:max-w-[480px] xl:max-w-[520px] 2xl:max-w-[560px] rotate-[-8deg] drop-shadow-2xl transition-transform hover:rotate-0 duration-700"
               priority
             />
@@ -74,7 +74,12 @@ export default function Home() {
                   className="h-12 w-auto"
                 />
               </Link>
-              <Link href="#" className="transform transition hover:scale-105 active:scale-95">
+              <Link
+                href="https://play.google.com/store/apps/details?id=com.booqlyapp&pcampaignid=web_share"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transform transition hover:scale-105 active:scale-95"
+              >
                 <Image
                   src="/images/Mobile-app-google-play.svg"
                   alt="Google Play"

@@ -81,8 +81,10 @@ const WhyYouLoveIt = () => {
                 className="h-10 md:h-12" 
               />
             </a>
-            <a 
-              href="#" 
+            <a
+              href="https://play.google.com/store/apps/details?id=com.booqlyapp&pcampaignid=web_share"
+              target="_blank"
+              rel="noopener noreferrer"
               className="transition-transform active:scale-95 hover:opacity-90"
             >
               <Image 

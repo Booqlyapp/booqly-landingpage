@@ -28,7 +28,12 @@ const DownloadCTA = () => {
                 className="h-12 w-auto"
               />
             </a>
-            <a href="#" className="transition-transform active:scale-95">
+            <a
+              href="https://play.google.com/store/apps/details?id=com.booqlyapp&pcampaignid=web_share"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-transform active:scale-95"
+            >
               <Image
                 src="/images/Mobile-app-google-play.svg"
                 alt="Google Play"

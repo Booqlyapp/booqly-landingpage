@@ -56,7 +56,12 @@ const Footer = () => {
             <a href="#" className="inline-block transition-transform active:scale-95">
               <Image src="/images/Mobile-app-store-badge-2.svg" alt="App Store" width={120} height={48} className="h-8 sm:h-10 md:h-12" />
             </a>
-            <a href="#" className="inline-block transition-transform active:scale-95">
+            <a
+              href="https://play.google.com/store/apps/details?id=com.booqlyapp&pcampaignid=web_share"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block transition-transform active:scale-95"
+            >
               <Image src="/images/Mobile-app-google-play.svg" alt="Google Play" width={135} height={48} className="h-8 sm:h-10 md:h-12" />
             </a>
           </div>
