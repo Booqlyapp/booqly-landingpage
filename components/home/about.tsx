@@ -1,131 +1,106 @@
 "use client";
 
-import React from 'react';
-import Image from 'next/image';
+/* eslint-disable @next/next/no-img-element */
+import { useState } from "react";
+import Phone from "./phone";
+import { ICONS } from "./professional-steps";
 
-const AboutSection = () => {
+type AboutId = "client" | "pro" | "suite";
+
+// Each tab shows its own phone screen next to the salon photo.
+const TABS: { id: AboutId; title: string; text: string; icon: string; bg: string; fg: string; screen: string; alt: string }[] = [
+  {
+    id: "client",
+    title: "For clients",
+    text: "Verified reviews, ID-verified professionals and a smooth, secure booking experience. From your first visit to your forever stylist.",
+    icon: ICONS.search,
+    bg: "#E6EEF8",
+    fg: "#3D6698",
+    screen: "FindService.webp",
+    alt: "Booqly app for clients: find the best service near you",
+  },
+  {
+    id: "pro",
+    title: "For solo beauty pros",
+    text: "Another place to be seen beyond your own social media. Grow your brand, build your portfolio and review clients too.",
+    icon: ICONS.scissors,
+    bg: "#FBE1EC",
+    fg: "#7A2752",
+    screen: "CalendarReschedule.webp",
+    alt: "Booqly app for solo beauty pros: your calendar of appointments",
+  },
+  {
+    id: "suite",
+    title: "For salon suite owners",
+    text: "Manage your team, track performance, organize bookings and grow with purpose and structure.",
+    icon: ICONS.chart,
+    bg: "#E6EEF8",
+    fg: "#3D6698",
+    screen: "SuiteAnalytics.webp",
+    alt: "Booqly app for salon suite owners: suite analytics and team performance",
+  },
+];
+
+/** "Built for every side of the chair": three tabs, and the phone switches to match the selected tab. */
+export default function About() {
+  const [active, setActive] = useState<AboutId>("client");
+  const current = TABS.find((t) => t.id === active) ?? TABS[0];
+
   return (
-    <div className="relative isolate bg-white">
-      {/* ================= SECTION 1: ABOUT & CLIENTS ================= */}
-      <section id="about-us" className="relative bg-white pt-6 pb-10 md:py-20 px-6 md:px-16 overflow-visible">
-        {/* Background Shapes */}
-        <Image 
-          src="/images/Star-no-1.svg" 
-          alt="Decoration" 
-          width={800}
-          height={800}
-          className="absolute right-10 top-[50%] w-72 md:w-[50rem] opacity-100 pointer-events-none select-none z-0" 
-        />
-
-        <div className="max-w-7xl mx-auto relative">
-          {/* Top Intro */}
-          <div className="text-center mb-6">
-            <p className="text-[#759CC9] font-semibold font-inter text-2xl max-[421px]:text-xl md:text-[30px] md:mb-2">
-              Beauty Booking. Made Simple.
-            </p>
-            <h2 className="text-3xl max-[421px]:text-2xl md:text-5xl font-bold text-[#0E1724] mb-6">
-              About Booqly
-            </h2>
-          </div>
-
-          <p className="text-[#1E1E1E] leading-relaxed max-w-5xl mx-auto text-center mb-12 font-inter font-light text-base max-[421px]:text-sm md:text-lg">
-            Booqly is a beauty booking platform created to simplify how clients discover 
-            professionals and how beauty pros and suite owners manage and grow their businesses.
-          </p>
-
-          {/* Grid: Client Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-12">
-            <div className="order-2 md:order-1 md:-mt-20 relative z-10">
-              <p className="text-[#1E1E1E] leading-relaxed font-light text-base max-[421px]:text-sm md:text-lg text-center md:text-left">
-                For clients, Booqly offers verified reviews, ID-verified professionals, and a smooth, 
-                secure booking experience that prioritizes your time and your trust. From your first 
-                visit to your forever stylist, it helps you discover professionals you can rely on.
-              </p>
-            </div>
-            <div className="flex justify-center order-1 md:order-2 relative z-40">
-              <Image src="/images/mobile-full-x.png" alt="Booqly App" width={304} height={600} className="w-52 md:w-76 h-auto relative z-40" />
-            </div>
-          </div>
+    <div className="about" id="founder">
+      <div className="about-art">
+        <div className="photo">
+          <img src="/assets/meche-salon.jpg" alt="A Booqly salon" style={{ objectPosition: "40% 50%" }} loading="lazy" />
         </div>
-      </section>
+        <Phone key={current.screen} className="md" screen={current.screen} alt={current.alt} />
+      </div>
 
-      {/* ================= SECTION 2: SOLO PROFESSIONALS ================= */}
-      <section className="relative bg-white pt-6 pb-16 md:pb-24 md:pt-20 lg:pt-12 px-6 md:px-16 md:-mt-52 overflow-visible">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 items-center gap-8 md:gap-12 relative overflow-visible">
-          
-          <div className="flex justify-center md:justify-start md:-mt-30 relative z-40 overflow-visible">
-            <Image 
-              src="/images/Ellipse-no-5.svg" 
-              alt="Decoration" 
-              width={256}
-              height={256}
-              className="absolute left-0 top-0 z-0 w-48 opacity-100 pointer-events-none select-none max-[481px]:hidden md:w-64" 
-            />
-            <Image
-              src="/images/iphone-8.png"
-              alt="Booqly Services"
-              width={304}
-              height={600}
-              className="w-52 md:w-76 h-auto relative z-40"
-            />
-          </div>
-
-          {/* Right: Text Content */}
-          <div className="flex justify-center md:justify-center md:mt-28 relative z-10">
-            <p className="text-[#1E1E1E] text-base max-[421px]:text-sm md:text-lg font-inter font-light leading-relaxed text-center w-full">
-              For solo beauty professionals, Booqly is more than a booking system. It 
-              gives you another platform to be seen beyond your own social media.  
-              You can grow your brand, build your portfolio, and manage your business 
-              with real tools that support you at every level. Solo pros can also leave 
-              reviews on clients, making it a two-way street that holds everyone 
-              accountable and creates a better experience for both sides.
-            </p>
-          </div>
+      <div>
+        <span className="kicker">About Booqly</span>
+        <h2 className="h2 serif">
+          Built for every side{" "}
+          <span className="it" style={{ color: "#3D6698" }}>
+            of the chair.
+          </span>
+        </h2>
+        <p className="lead">Booqly simplifies how clients discover professionals, and how beauty pros and suite owners manage and grow their businesses.</p>
+        <div className="tabs" role="tablist" aria-label="Who Booqly is for">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={active === t.id} onClick={() => setActive(t.id)}>
+              <span className="ic" style={{ background: t.bg, color: t.fg }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={t.icon} />
+                </svg>
+              </span>
+              <span>
+                <b>{t.title}</b>
+                <span className="t">{t.text}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      </section>
-
-      {/* ================= SECTION 3: SUITE OWNERS ================= */}
-      <section className="relative bg-white pt-6 pb-10 md:py-20 lg:py-12 px-6 md:px-16 md:-mt-40 overflow-visible">
-        {/* Background Shapes */}
-        <Image 
-          src="/images/Ellipse-6.svg" 
-          alt="Decoration" 
-          width={320}
-          height={320}
-          className="absolute md:right-40 md:top-[20%] w-64 md:w-80 opacity-100 pointer-events-none select-none z-0" 
-        />
-        <Image 
-          src="/images/Star-no-1.svg" 
-          alt="Decoration" 
-          width={640}
-          height={640}
-          className="hidden md:block absolute -bottom-35 left-[30%] -translate-x-1/2 w-[28rem] md:w-[40rem] opacity-60 pointer-events-none select-none z-0" 
-        />
-
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 items-center gap-12 relative">
-          <div className="flex justify-center order-1 md:order-2 relative z-40">
-            <Image src="/images/iphone-4.png" alt="Booqly Openings" width={304} height={600} className="w-52 md:w-76 h-auto relative z-40" />
-          </div>
-
-          <div className="flex justify-center md:mt-65 order-2 md:order-1 relative z-10">
-            <p className="text-[#1E1E1E] leading-relaxed text-center md:text-left font-light font-inter text-base max-[421px]:text-sm md:text-lg w-[90%] sm:w-[95%] md:w-full md:max-w-xl">
-              For salon suite owners, Booqly helps you run your space with confidence.
-              You can manage your team, track performance, organize bookings, and grow
-              your business with purpose and structure.
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Closing Statement */}
-        <div className="max-w-7xl mx-auto mt-16 md:ml-30 text-center relative z-10 px-4 md:px-0">
-          <p className="text-[#1E1E1E] leading-relaxed text-[15px] max-[421px]:text-xs sm:text-base md:text-lg font-light font-inter w-[90%] sm:w-[95%] md:w-auto mx-auto">
-            Everything you see in Booqly comes from real experience.
-            Every feature has a purpose and every tool solves a problem.
-          </p>
-        </div>
-      </section>
+      </div>
     </div>
   );
-};
+}
 
-export default AboutSection;
+/** The dark quote banner shown after the Features/About section. */
+export function TeamQuote() {
+  return (
+    <figure className="quote">
+      <div className="mesh" aria-hidden="true">
+        <i />
+        <i />
+      </div>
+      <div className="wrap" style={{ position: "relative" }}>
+        <span className="mark" aria-hidden="true">
+          “
+        </span>
+        <p className="serif">
+          Everything you see in Booqly comes from <em className="it">real experience.</em> Every feature has a purpose and every tool solves a problem.
+        </p>
+        <small>THE BOOQLY TEAM</small>
+      </div>
+    </figure>
+  );
+}

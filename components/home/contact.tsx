@@ -1,189 +1,259 @@
 "use client";
 
-import React, { useState } from 'react';
-import Image from 'next/image';
+import { useState, type FormEvent } from "react";
+import { SITE } from "@/lib/site";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.booqlyapp.com';
+type Status = "idle" | "sending" | "sent" | "error";
 
-const ContactSection = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [errorMsg, setErrorMsg] = useState('');
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.booqlyapp.com";
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
-  };
+function ErrIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v5M12 16h.01" />
+    </svg>
+  );
+}
 
-  const handleSubmit = async (e: React.FormEvent) => {
+/**
+ * Contact section. Posts to the existing backend contact API
+ * (`POST {API}/contact/send`) so behavior matches the live website.
+ * If sending fails, the visitor's email app opens with the message filled in instead.
+ */
+export default function Contact() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [msg, setMsg] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot: real people leave this empty
+  const [tried, setTried] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [sentTo, setSentTo] = useState({ name: "", email: "" });
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const emailOk = EMAIL_RE.test(email.trim());
+  const nameBad = tried && !name.trim();
+  const emailBad = tried && !emailOk;
+  const msgBad = tried && msg.trim().length < 10;
+  const sending = status === "sending";
+  const errStyle = (bad: boolean) => (bad ? { borderColor: "#A3294F" } : undefined);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setStatus('loading');
-    setErrorMsg('');
+    if (sending) return;
+    if (!name.trim() || !emailOk || msg.trim().length < 10) {
+      setTried(true);
+      return;
+    }
+
+    // Honeypot filled → pretend success without calling the API
+    if (website.trim()) {
+      setSentTo({ name: name.trim(), email: email.trim() });
+      setStatus("sent");
+      return;
+    }
+
+    const payload = {
+      name: name.trim(),
+      email: email.trim(),
+      subject: subject.trim() || "(no subject)",
+      message: msg.trim(),
+    };
+
+    setStatus("sending");
+    setErrorMsg("");
     try {
       const res = await fetch(`${API_URL}/contact/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.status) {
-        setStatus('success');
-        setFormData({ name: '', email: '', subject: '', message: '' });
-      } else {
-        setStatus('error');
-        setErrorMsg(data.message || 'Something went wrong. Please try again.');
+        setSentTo({ name: payload.name, email: payload.email });
+        setStatus("sent");
+        return;
       }
-    } catch {
-      setStatus('error');
-      setErrorMsg('Unable to send message. Please check your connection and try again.');
+      throw new Error(data.message || `HTTP ${res.status}`);
+    } catch (err) {
+      const body = `${payload.message}\n\n${payload.name} (${payload.email})`;
+      window.location.href = `mailto:${SITE.supportEmail}?subject=${encodeURIComponent("Booqly website: " + payload.subject)}&body=${encodeURIComponent(body)}`;
+      setErrorMsg(err instanceof Error ? err.message : "Unable to send message.");
+      setStatus("error");
     }
-  };
+  }
+
+  function reset() {
+    setName("");
+    setEmail("");
+    setSubject("");
+    setMsg("");
+    setTried(false);
+    setErrorMsg("");
+    setStatus("idle");
+  }
+
+  const firstName = sentTo.name.split(" ")[0];
 
   return (
-    <section id="contact" className="bg-white pt-6 pb-6 md:py-16 lg:py-10 px-4 sm:px-8 md:px-16 md:mt-20 lg:mt-10 font-inter">
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
-        
-        {/* Left Side */}
-        <div className="flex-1 w-full">
-          <h2 className="text-3xl max-[421px]:text-[24px] text-center md:text-start md:text-7xl font-semibold font-inter text-[#0E1724] md:-mt-15 mb-5">
-            Get In Touch
-          </h2>
-
-          <p className="text-[#1E1E1E] text-center md:text-left text-[16px] max-[421px]:text-sm md:text-[20px] font-light mb-8 leading-relaxed">
-            Questions or requests regarding this Policy
-            <br className="block md:hidden" /> can be sent to:
-          </p>
-
-          {/* Info Section (hidden on mobile, visible on md and above) */}
-          <div className="hidden md:block">
-            <h3 className="text-2xl text-center md:text-left font-bold text-[#0E1724] md:-mb-4">
-              Information
-            </h3>
-
-            <div className="flex flex-col gap-5 mt-8 md:mt-10">
-              {/* Email */}
-              <div className="flex items-center justify-center md:justify-start gap-3">
-                <Image src="/images/sms.svg" alt="Email icon" width={24} height={24} className="w-6 h-6" />
-                <p className="text-[#0E1724] text-lg font-medium">support@booqlyapp.com</p>
+    <section className="block" id="contact">
+      <div className="wrap">
+        <div className="contact">
+          <div>
+            <span className="kicker">Contact</span>
+            <h2 className="h2 serif">
+              Let’s{" "}
+              <span className="it" style={{ color: "#7A2752" }}>
+                talk.
+              </span>
+            </h2>
+            <p className="lead">Questions, feedback or partnership requests? Send us a message and we’ll get back to you.</p>
+            <div className="info">
+              <a href={`mailto:${SITE.supportEmail}`}>
+                <span className="ic">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  </svg>
+                </span>
+                <span>
+                  <small>Email</small>
+                  {SITE.supportEmail}
+                </span>
+              </a>
+              <div>
+                <span className="ic">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z" />
+                    <circle cx="12" cy="10" r="2.5" />
+                  </svg>
+                </span>
+                <span>
+                  <small>Address</small>
+                  {SITE.address[0]}
+                  <br />
+                  {SITE.address[1]}, {SITE.address[2]}
+                </span>
               </div>
+            </div>
+          </div>
 
-              {/* Location */}
-              <div className="flex items-start justify-center md:justify-start gap-3">
-                <Image src="/images/location.svg" alt="Location icon" width={24} height={24} className="w-6 h-6" />
-                <p className="text-[#0E1724] text-lg font-medium leading-relaxed">
-                  2086 Jodeco Road #1009<br />
-                  McDonough, GA 30253<br />
-                  United States
+          <div className="form">
+            {status !== "sent" ? (
+              <form noValidate onSubmit={onSubmit} aria-label="Contact form">
+                <div className="row2">
+                  <div className="field">
+                    <label htmlFor="cf-name">Name</label>
+                    <input
+                      id="cf-name"
+                      autoComplete="name"
+                      placeholder="Your full name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      aria-invalid={nameBad}
+                      aria-describedby="cf-name-err"
+                      style={errStyle(nameBad)}
+                    />
+                    {nameBad && (
+                      <span className="err" id="cf-name-err">
+                        <ErrIcon />
+                        Enter your name
+                      </span>
+                    )}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="cf-email">Email</label>
+                    <input
+                      id="cf-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={emailBad}
+                      aria-describedby="cf-email-err"
+                      style={errStyle(emailBad)}
+                    />
+                    {emailBad && (
+                      <span className="err" id="cf-email-err">
+                        <ErrIcon />
+                        Enter a valid email, like name@example.com
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="cf-subject">Subject</label>
+                  <input id="cf-subject" placeholder="What is it about?" value={subject} onChange={(e) => setSubject(e.target.value)} />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="cf-msg">Message</label>
+                  <textarea
+                    id="cf-msg"
+                    maxLength={1000}
+                    placeholder="Write your message"
+                    value={msg}
+                    onChange={(e) => setMsg(e.target.value)}
+                    aria-invalid={msgBad}
+                    aria-describedby="cf-msg-err"
+                    style={errStyle(msgBad)}
+                  />
+                  {msgBad && (
+                    <span className="err" id="cf-msg-err">
+                      <ErrIcon />
+                      Write at least 10 characters
+                    </span>
+                  )}
+                </div>
+
+                {/* Honeypot field, hidden from people; bots that fill it are ignored */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  aria-hidden="true"
+                  style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+                />
+
+                <button
+                  className="btn primary"
+                  type="submit"
+                  aria-disabled={sending}
+                  style={{ width: "100%", height: 58, marginTop: 4, ...(sending ? { opacity: 0.75, cursor: "progress" } : {}) }}
+                >
+                  {sending ? "Sending…" : status === "error" ? "Couldn’t send. Try again" : "Send message"}
+                </button>
+                {status === "error" && errorMsg ? (
+                  <p style={{ margin: "10px 0 0", fontSize: 13, color: "#A3294F", textAlign: "center" }}>{errorMsg}</p>
+                ) : null}
+                <p style={{ margin: "14px 0 0", fontSize: 14, color: "#4A5468", textAlign: "center" }}>We usually reply within 1–3 business days.</p>
+              </form>
+            ) : (
+              <div className="sent" role="status">
+                <span className="ic">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                </span>
+                <h3 className="serif">Message sent</h3>
+                <p>
+                  Thanks{firstName ? `, ${firstName}` : ""}. We’ll reply to {sentTo.email} within 1–3 business days.
                 </p>
+                <button className="btn ghost" type="button" onClick={reset} style={{ marginTop: 24 }}>
+                  Send another message
+                </button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side: Contact Form */}
-        <div className="flex-1 w-full bg-[#F6FBFF] rounded-2xl shadow-md border border-gray-100 p-6 -mt-12 md:-mt-7 sm:p-8 md:ml-20 bg-gradient-to-br">
-          {status === 'success' ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-                <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-[#0E1724]">Message Sent!</h3>
-              <p className="text-[#667085] text-sm">Thank you for reaching out. We&apos;ll get back to you soon.</p>
-              <button onClick={() => setStatus('idle')} className="mt-2 text-[#6A8EB7] text-sm font-medium hover:underline">
-                Send another message
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6 md:gap-10">
-              {/* Name Input */}
-              <div className="flex items-center gap-3 border border-[#6A8EB7] rounded-lg px-4 py-3 bg-white">
-                <Image src="/images/name.svg" alt="Name Icon" width={20} height={20} className="w-5 h-5" />
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  placeholder="Name"
-                  className="w-full text-[#0E1724] placeholder-[#0E1724] focus:outline-none focus:ring-0 bg-transparent"
-                />
-              </div>
-
-              {/* Email Input */}
-              <div className="flex items-center gap-3 border border-[#6A8EB7] rounded-lg px-4 py-3 bg-white">
-                <Image src="/images/email.svg" alt="Email Icon" width={20} height={20} className="w-5 h-5" />
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  placeholder="Email"
-                  className="w-full text-[#0E1724] placeholder-[#0E1724] focus:outline-none focus:ring-0 bg-transparent"
-                />
-              </div>
-
-              {/* Subject Input */}
-              <div className="flex items-center gap-3 border border-[#6A8EB7] rounded-lg px-4 py-3 bg-white">
-                <Image src="/images/subject.svg" alt="Subject Icon" width={20} height={20} className="w-5 h-5" />
-                <input
-                  type="text"
-                  name="subject"
-                  value={formData.subject}
-                  onChange={handleChange}
-                  required
-                  placeholder="Subject"
-                  className="w-full text-[#0E1724] placeholder-[#0E1724] focus:outline-none focus:ring-0 bg-transparent"
-                />
-              </div>
-
-              {/* Message Input */}
-              <div className="flex items-start gap-3 border border-[#6A8EB7] rounded-lg px-4 py-3 bg-white">
-                <Image src="/images/message.svg" alt="Message Icon" width={20} height={20} className="w-5 h-5 mt-1" />
-                <textarea
-                  rows={4}
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  placeholder="Write message"
-                  className="w-full text-[#0E1724] placeholder-[#0E1724] focus:outline-none focus:ring-0 bg-transparent resize-none"
-                ></textarea>
-              </div>
-
-              {status === 'error' && (
-                <p className="text-red-500 text-sm -mt-4">{errorMsg}</p>
-              )}
-
-              <button
-                type="submit"
-                disabled={status === 'loading'}
-                className="bg-[#6A8EB7] text-white font-semibold py-3 rounded-lg hover:bg-[#4c72a8] transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {status === 'loading' ? 'Sending...' : 'Submit message'}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile-only Info */}
-      <div className="md:hidden mt-12">
-        <div className="flex flex-col items-center gap-6">
-          <div className="flex items-center gap-2">
-             <Image src="/images/sms.svg" alt="Email" width={20} height={20} className="w-5 h-5" />
-             <p className="text-[#0E1724] font-medium max-[421px]:text-sm">support@booqlyapp.com</p>
-          </div>
-          <div className="text-center">
-             <p className="text-[#0E1724] font-medium max-[421px]:text-sm leading-relaxed">
-               2086 Jodeco Road #1009, McDonough, GA 30253
-             </p>
+            )}
           </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default ContactSection;
+}

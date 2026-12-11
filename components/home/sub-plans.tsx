@@ -1,356 +1,275 @@
 "use client";
 
-import React from "react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Pagination, Autoplay } from "swiper/modules";
+import { useEffect, useState, type ReactNode } from "react";
 
-import "swiper/css";
-import "swiper/css/pagination";
+export type PlanId = "clients" | "pros" | "suites";
 
-type PlanFeature = {
-  text: string;
-  note?: string;
+const PLAN_EVENT = "booqly:select-plan";
+const PLAN_IDS: PlanId[] = ["clients", "pros", "suites"];
+
+/**
+ * Opens a pricing tab from anywhere on the page (used by the 01/02/03 cards in the hero).
+ * Also works from other pages: link to "/#pricing-clients", "/#pricing-pros" or "/#pricing-suites".
+ */
+export function selectPlan(plan: PlanId) {
+  window.dispatchEvent(new CustomEvent<PlanId>(PLAN_EVENT, { detail: plan }));
+}
+
+const TABS: { id: PlanId; label: string }[] = [
+  { id: "clients", label: "Clients" },
+  { id: "pros", label: "Solo pros" },
+  { id: "suites", label: "Suite owners" },
+];
+
+const COPY: Record<PlanId, { word: string; lead: string }> = {
+  clients: { word: "everyone.", lead: "Book your favorite beauty services in seconds. Start free with a referral, or go Premium to book any pro." },
+  pros: { word: "professionals.", lead: "Manage clients, bookings and payments with ease, all in one app. Save up to 20% by paying yearly." },
+  suites: { word: "suite owners.", lead: "Run your whole team in one place. Your first month is free, and every suite includes all Premium features plus team tools." },
 };
 
-type Plan = {
-  name: string;
-  price: string;
-  save?: string;
-  badge?: string;
-  featured?: boolean;
-  features: PlanFeature[];
-};
+type Feature = string | { text: string; note: string };
+type Plan = { name: string; price: string; per?: string; save: string; popular?: boolean; features: Feature[]; cta: string };
 
 const CLIENT_PLANS: Plan[] = [
   {
     name: "Referral Plan",
     price: "Free",
+    save: "For clients invited by their provider",
     features: [
-      { text: "Book Verified Providers", note: "(Limited - Referred Only)" },
-      { text: "Internal Chat", note: "(Limited - Referred Only)" },
+      { text: "Book verified providers", note: "Limited · referred providers only" },
+      { text: "Internal chat", note: "Limited · referred providers only" },
     ],
+    cta: "Get started free",
   },
   {
     name: "Premium",
-    price: "$4.99/month Plan",
-    badge: "Most Popular",
-    featured: true,
-    features: [
-      { text: "Unlimited Bookings" },
-      { text: "Verified Provider Reviews" },
-      { text: "Internal Chat" },
-      { text: "Favorite Service Providers" },
-      { text: "Personalized Portfolio" },
-      { text: "Discover Any Provider" },
-    ],
+    price: "$4.99",
+    per: "/ month",
+    save: "Book any pro on Booqly",
+    popular: true,
+    features: ["Unlimited bookings", "Verified provider reviews", "Internal chat", "Favorite service providers", "Personalized portfolio", "Discover any provider"],
+    cta: "Go Premium",
   },
 ];
 
-const PROFESSIONAL_PLANS: Plan[] = [
+const PRO_PLANS: Plan[] = [
   {
     name: "Basic",
-    price: "US $14.99/month",
-    save: "Save up to 20% by paying yearly",
-    features: [
-      { text: "Verified Business Profile" },
-      { text: "Booking Calendar" },
-      { text: "Internal Client Chat" },
-      { text: "Unlimited Promotions & Deals" },
-    ],
+    price: "$14.99",
+    per: "/ month",
+    save: "Save up to 20% billed yearly",
+    features: ["Verified business profile", "Booking calendar", "Internal client chat", "Unlimited promotions & deals"],
+    cta: "Start with Basic",
   },
   {
     name: "Pro",
-    price: "US $29.99/month",
-    save: "Save up to 20% by paying yearly",
-    badge: "Most Popular",
-    featured: true,
-    features: [
-      { text: "Everything in basic" },
-      { text: "Reply to Client Reviews" },
-      { text: "Basic Booking Analytics" },
-      { text: "Custom Referral Codes" },
-      {
-        text: "Limited Priority Search Ranking",
-        note: "(2 ads a month)",
-      },
-    ],
+    price: "$29.99",
+    per: "/ month",
+    save: "Save up to 20% billed yearly",
+    popular: true,
+    features: ["Everything in Basic", "Reply to client reviews", "Basic booking analytics", "Custom referral codes", { text: "Limited priority search ranking", note: "2 ads a month" }],
+    cta: "Start with Pro",
   },
   {
     name: "Premium",
-    price: "US $49.99/month",
-    save: "Save up to 20% by paying yearly",
-    features: [
-      { text: "Everything in pro" },
-      { text: "Advance Booking Analytics" },
-      { text: "Beta Tool Access" },
-      {
-        text: "Limited Priority Search Ranking",
-        note: "(4 ads a month)",
-      },
-    ],
+    price: "$49.99",
+    per: "/ month",
+    save: "Save up to 20% billed yearly",
+    features: ["Everything in Pro", "Advanced booking analytics", "Beta tool access", { text: "Limited priority search ranking", note: "4 ads a month" }],
+    cta: "Start with Premium",
   },
 ];
 
-const CheckIcon = ({ featured }: { featured?: boolean }) => {
-  const color = featured ? "#FFFFFF" : "#759CC9";
+const SUITES = [
+  { id: "starter", name: "Starter Suite", team: "1–3", price: "$49.99" },
+  { id: "growing", name: "Growing Suite", team: "4–7", price: "$74.99" },
+  { id: "pro", name: "Pro Suite", team: "8–12", price: "$99.99" },
+  { id: "elite", name: "Elite Suite", team: "13–20", price: "$149.99" },
+];
+
+const SUITE_FEATURES: { cat: string; items: string[] }[] = [
+  { cat: "Premium plan inclusion", items: ["Includes all Premium Solo Pro features, plus exclusive team tools"] },
+  { cat: "Team member management", items: ["Add or remove team members"] },
+  { cat: "Verification requirements", items: ["Each team member must complete verification (ID or license)"] },
+  { cat: "Team member access", items: ["Personal calendar", "Internal chat", "Booking management tools"] },
+  { cat: "Suite owner controls", items: ["Edit business profile", "Manage subscription tier", "Set suite-wide pricing and policies"] },
+  { cat: "Team oversight tools", items: ["Assign roles and services", "Monitor staff earnings", "View suite-wide calendar", "Track occupancy"] },
+];
+
+function Tick() {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
-      fill="none"
-      aria-hidden="true"
-      className="mt-[2px] shrink-0"
-    >
-      <circle cx="9" cy="9" r="7.25" stroke={color} strokeWidth="1.35" />
-      <path
-        d="M5.4 9.15L7.75 11.45L12.6 6.55"
-        stroke={color}
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <i>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m5 12 5 5 9-10" />
+      </svg>
+    </i>
   );
-};
+}
 
-const PlanCard = ({ plan }: { plan: Plan }) => {
-  const featured = Boolean(plan.featured);
-
+function PlanCard({ plan }: { plan: Plan }) {
   return (
-    <article
-      className={`relative flex h-full flex-col rounded-[28px] px-8 pb-10 pt-8 text-left ${
-        featured ? "bg-[#759CC9] text-white" : "bg-[#F5F7FA] text-[#0E1724]"
-      }`}
-    >
-      {plan.badge ? (
-        <span className="absolute right-6 top-6 rounded-full bg-[#FDE4F2] px-3 py-1 text-[11px] font-medium leading-none text-[#0E1724]">
-          {plan.badge}
-        </span>
-      ) : null}
-
-      <h3 className={`text-[17px] max-[421px]:text-[15px] font-semibold ${plan.badge ? "pr-24" : ""}`}>
-        {plan.name}
+    <div className={plan.popular ? "plan pro" : "plan"}>
+      <h3>
+        {plan.name} {plan.popular && <span className="tag">Most popular</span>}
       </h3>
-
-      <p className="mt-3 text-[20px] max-[421px]:text-[18px] font-bold leading-tight">{plan.price}</p>
-
-      {plan.save ? (
-        <p
-          className={`mt-1 text-[12px] font-normal ${
-            featured ? "text-white/80" : "text-[#55575C]"
-          }`}
-        >
-          {plan.save}
-        </p>
-      ) : null}
-
-      <ul className={`space-y-2.5 ${plan.save ? "mt-5" : "mt-4"}`}>
-        {plan.features.map((feature) => (
-          <li key={feature.text} className="flex items-start gap-2.5">
-            <CheckIcon featured={featured} />
-            <div className="min-w-0">
-              <p className="text-[14px] max-[421px]:text-[13px] leading-snug">{feature.text}</p>
-              {feature.note ? (
-                <p
-                  className={`mt-0.5 text-[11px] leading-snug ${
-                    featured ? "text-white/80" : "text-[#55575C]"
-                  }`}
-                >
-                  {feature.note}
-                </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-};
-
-const PlanGrid = ({ plans }: { plans: Plan[] }) => (
-  <div
-    className={`mx-auto grid grid-cols-1 items-stretch gap-6 px-4 md:gap-8 ${
-      plans.length === 2 ? "max-w-4xl md:grid-cols-2" : "md:grid-cols-3"
-    }`}
-  >
-    {plans.map((plan) => (
-      <PlanCard key={plan.name} plan={plan} />
-    ))}
-  </div>
-);
-
-const SubscriptionPlans = () => {
-  return (
-    <section id="pricing" className="relative w-full bg-white px-6 pt-6 pb-6 font-inter md:px-16 md:py-20 lg:py-10">
-      <div className="mb-10 flex justify-center">
-        <div className="custom-pagination flex items-center justify-center gap-2" />
+      <div className="price">
+        <b>{plan.price}</b>
+        {plan.per && <span>{plan.per}</span>}
       </div>
+      <div className="save">{plan.save}</div>
+      <ul>
+        {plan.features.map((f) =>
+          typeof f === "string" ? (
+            <li key={f}>
+              <Tick />
+              {f}
+            </li>
+          ) : (
+            <li key={f.text + f.note}>
+              <Tick />
+              <span>
+                {f.text}
+                <small>{f.note}</small>
+              </span>
+            </li>
+          )
+        )}
+      </ul>
+      <a className={plan.popular ? "btn pink" : "btn ghost"} href="#download">
+        {plan.cta}
+      </a>
+    </div>
+  );
+}
 
-      <Swiper
-        modules={[Pagination, Autoplay]}
-        spaceBetween={50}
-        slidesPerView={1}
-        autoplay={{ delay: 5000, disableOnInteraction: false }}
-        pagination={{
-          clickable: true,
-          el: ".custom-pagination",
-        }}
-        className="relative mx-auto max-w-7xl"
-      >
-        <SwiperSlide>
-          <div className="mb-6 text-center">
-            <h2 className="mb-4 text-4xl max-[421px]:text-[28px] font-semibold text-[#0E1724]">
-              Client Subscription Plans
+/**
+ * Pricing section (Clients / Solo pros / Suite owners tabs).
+ * `children` is rendered after the plans, inside the same section (the download banner goes there).
+ */
+export default function SubPlans({ children }: { children?: ReactNode }) {
+  const [plan, setPlan] = useState<PlanId>("pros");
+  const [suite, setSuite] = useState("starter");
+
+  useEffect(() => {
+    const onSelect = (e: Event) => setPlan((e as CustomEvent<PlanId>).detail);
+    window.addEventListener(PLAN_EVENT, onSelect);
+
+    // Deep links: /#pricing-clients, /#pricing-pros, /#pricing-suites
+    const applyHash = () => {
+      const fromHash = window.location.hash.replace("#pricing-", "") as PlanId;
+      if (PLAN_IDS.includes(fromHash)) {
+        setPlan(fromHash);
+        document.getElementById("pricing")?.scrollIntoView();
+      }
+    };
+    const frame = requestAnimationFrame(applyHash);
+    window.addEventListener("hashchange", applyHash);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(PLAN_EVENT, onSelect);
+      window.removeEventListener("hashchange", applyHash);
+    };
+  }, []);
+
+  const idx = PLAN_IDS.indexOf(plan);
+  const copy = COPY[plan];
+  const suiteName = (SUITES.find((s) => s.id === suite) ?? SUITES[0]).name;
+
+  return (
+    <section className="block" id="pricing">
+      <div className="wrap">
+        <div className="feat-head">
+          <div>
+            <span className="kicker">Pricing</span>
+            <h2 className="h2 serif">
+              Plans for{" "}
+              <span className="it" style={{ color: "#3D6698" }}>
+                {copy.word}
+              </span>
             </h2>
-            <p className="mx-auto max-w-5xl text-lg max-[421px]:text-base font-light text-[#1E1E1E]">
-              Book your favorite beauty services in seconds, while professionals manage and grow their business with ease.
-            </p>
           </div>
+          <p className="lead">{copy.lead}</p>
+        </div>
 
-          <div className="h-12" />
-          <PlanGrid plans={CLIENT_PLANS} />
-        </SwiperSlide>
+        <div className="plan-tabs" role="tablist" aria-label="Choose who the plans are for">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={plan === t.id} onClick={() => setPlan(t.id)} className="pt">
+              {t.label}
+            </button>
+          ))}
+          <span
+            className="pt-ink"
+            aria-hidden="true"
+            style={{ width: "calc((100% - 20px) / 3)", transform: `translateX(calc(${idx} * (100% + 4px)))` }}
+          />
+        </div>
 
-        <SwiperSlide>
-          <div className="mb-6 text-center">
-            <h2 className="mb-4 text-4xl max-[421px]:text-[28px] font-semibold text-[#0E1724]">
-              Professional Subscription Plans
-            </h2>
-            <p className="mx-auto max-w-5xl text-lg max-[421px]:text-base font-light text-[#1E1E1E]">
-              Manage clients, bookings, and payments with ease all in one app.
-            </p>
-          </div>
-
-          <div className="h-12" />
-          <PlanGrid plans={PROFESSIONAL_PLANS} />
-        </SwiperSlide>
-
-        <SwiperSlide>
-          <div className="mb-8 text-center">
-            <h2 className="mb-3 text-4xl max-[421px]:text-[28px] font-semibold text-[#0E1724]">
-              Beauty Suite Owner Subscription Plans
-            </h2>
-            <p className="text-lg max-[421px]:text-base font-light text-[#1E1E1E]">
-              Salon Suite Owner Free Trial for one month
-            </p>
-            <p className="text-lg max-[421px]:text-base font-light text-[#1E1E1E]">
-              Includes all Premium plan features plus team tools
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-8 px-4 md:px-6 lg:flex-row">
-            <div className="w-full rounded-3xl bg-[#759CC9] p-8 text-white shadow-lg lg:w-[30%]">
-              <div className="mb-6 grid grid-cols-3 text-sm max-[421px]:text-xs font-semibold">
-                <span>Package</span>
-                <span className="text-center">Employees</span>
-                <span className="text-right">Price</span>
-              </div>
-
-              <div className="space-y-6 text-sm max-[421px]:text-xs">
-                {[
-                  ["Starter Suite", "1–3", "$49.99"],
-                  ["Growing Suite", "4–7", "$74.99"],
-                  ["Pro Suite", "8–12", "$99.99"],
-                  ["Elite Suite", "13–20", "$149.99"],
-                ].map(([pkg, emp, price]) => (
-                  <div key={pkg} className="grid grid-cols-3 items-center">
-                    <span>{pkg}</span>
-                    <span className="border-x border-white/30 text-center">{emp}</span>
-                    <span className="text-right">{price}</span>
-                  </div>
+        <div className="plan-viewport">
+          <div className="plan-track" style={{ transform: `translateX(-${idx * 33.3333}%)` }}>
+            <div className="plan-panel" aria-hidden={idx !== 0}>
+              <div className="plans two">
+                {CLIENT_PLANS.map((p) => (
+                  <PlanCard key={p.name} plan={p} />
                 ))}
               </div>
             </div>
 
-            <div className="w-full rounded-3xl border border-gray-200 bg-[#F3F4F6] p-8 max-[481px]:px-4 max-[481px]:py-6 lg:w-[70%]">
-              <div className="mb-6 grid grid-cols-[minmax(7.5rem,44%)_1fr] max-[481px]:grid-cols-[7.5rem_minmax(0,1fr)] border-b border-gray-300 pb-4 md:grid-cols-[30%_70%]">
-                <h3 className="pr-3 max-[481px]:pr-3 font-bold text-[#0E1724] max-[421px]:text-sm md:pr-4">Category</h3>
-                <h3 className="border-l border-gray-300 pl-3 max-[481px]:-ml-3 max-[481px]:pl-6 font-bold text-[#0E1724] max-[421px]:text-sm md:ml-0 md:pl-6">
-                  Details
-                </h3>
+            <div className="plan-panel" aria-hidden={idx !== 1}>
+              <div className="plans">
+                {PRO_PLANS.map((p) => (
+                  <PlanCard key={p.name} plan={p} />
+                ))}
               </div>
+            </div>
 
-              <div className="space-y-6 text-sm max-[421px]:text-xs">
-                <FeatureRow
-                  label="Premium Plan Inclusion"
-                  detail="Includes all Premium Solo Pro features, plus exclusive team tools"
-                />
-
-                <FeatureRow
-                  label="Team Member Management"
-                  detail="Add or remove team members"
-                />
-
-                <FeatureRow
-                  label="Verification Requirements"
-                  detail="Each team member must complete verification (ID or license)"
-                />
-
-                <FeatureRow
-                  label="Team Member Access"
-                  detail={
-                    <>
-                      Personal calendar <br />
-                      Internal chat <br />
-                      Booking management tools
-                    </>
-                  }
-                />
-
-                <FeatureRow
-                  label="Suite Owner Controls"
-                  detail={
-                    <>
-                      Edit business profile <br />
-                      Manage subscription tier <br />
-                      Set suite-wide pricing and policies
-                    </>
-                  }
-                />
-
-                <FeatureRow
-                  label="Team Oversight Tools"
-                  detail={
-                    <>
-                      Assign roles/services <br />
-                      Monitor staff earnings <br />
-                      View suite-wide calendar <br />
-                      Track occupancy
-                    </>
-                  }
-                />
-
+            <div className="plan-panel" aria-hidden={idx !== 2}>
+              <div className="suite">
+                <div className="suite-list">
+                  <span className="trial">1 month free trial</span>
+                  <h3 className="serif">Pick your suite size</h3>
+                  <p>Includes all Premium plan features plus team tools.</p>
+                  <div role="radiogroup" aria-label="Suite package" className="suite-rows">
+                    {SUITES.map((s) => (
+                      <button key={s.id} type="button" role="radio" aria-checked={suite === s.id} onClick={() => setSuite(s.id)} className="srow">
+                        <span className="sdot" aria-hidden="true" />
+                        <span className="sname">
+                          {s.name}
+                          <small>{s.team} team members</small>
+                        </span>
+                        <span className="sprice">
+                          {s.price}
+                          <small>/ mo</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <a className="btn pink" href="#download" style={{ width: "100%" }}>
+                    Start free trial · {suiteName}
+                  </a>
                 </div>
+                <div className="suite-feats">
+                  <div className="sf-head">
+                    <span>What every suite gets</span>
+                  </div>
+                  {SUITE_FEATURES.map((f) => (
+                    <div key={f.cat} className="sf-row">
+                      <span className="sf-cat">{f.cat}</span>
+                      <span className="sf-det">
+                        {f.items.map((it) => (
+                          <span key={it}>{it}</span>
+                        ))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
-        </SwiperSlide>
-      </Swiper>
+        </div>
 
-      <style jsx global>{`
-        .custom-pagination .swiper-pagination-bullet {
-          width: 12px;
-          height: 12px;
-          background: #759cc9 !important;
-          opacity: 1 !important;
-        }
-        .custom-pagination .swiper-pagination-bullet-active {
-          background: #000 !important;
-          width: 30px;
-          border-radius: 6px;
-        }
-      `}</style>
+        {children}
+      </div>
     </section>
   );
-};
-
-const FeatureRow = ({ label, detail }: { label: string; detail: React.ReactNode }) => (
-  <div className="grid grid-cols-[minmax(7.5rem,44%)_1fr] max-[481px]:grid-cols-[7.5rem_minmax(0,1fr)] items-start md:grid-cols-[30%_70%]">
-    <div className="pr-3 max-[481px]:pr-3 font-medium text-[#0E1724] max-[421px]:text-xs md:pr-4">{label}</div>
-    <div className="border-l border-gray-300 pl-3 max-[481px]:-ml-3 max-[481px]:pl-6 leading-relaxed text-[#4B5563] max-[421px]:text-xs md:ml-0 md:pl-6">
-      {detail}
-    </div>
-  </div>
-);
-
-export default SubscriptionPlans;
+}

@@ -1,106 +1,138 @@
-"use client";
+/* eslint-disable @next/next/no-img-element */
+import type { ReactNode } from "react";
+import Phone from "./phone";
 
+const STAR = "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
 
-import React from 'react';
-import Image from 'next/image';
-
-const FEATURES = [
-  "Dual Review System",
-  "Verified IDs, licenses & documents",
-  "Reels-style beauty content feed",
-  "Secure booking & payments",
-  "Built-in chat & photo sharing",
-  "Growth tools for pros & suites",
-];
-
-const WhyYouLoveIt = () => {
+function Icon({ children }: { children: ReactNode }) {
   return (
-    <section id="features" className="relative w-full px-6 pt-6 pb-6 md:px-16 sm:py-20 lg:py-10 bg-white font-inter overflow-hidden">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12 items-center">
-        
-        {/* Left Column (Features List) - Appears last on mobile, first on desktop */}
-        <div className="order-3 lg:order-1 flex justify-center lg:justify-start">
-          <div className="space-y-5">
-            {FEATURES.map((feature, index) => (
-              <div key={index} className="flex items-center gap-4 group">
-                <div className="flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
-                  <Image 
-                    src="/images/check.svg" 
-                    alt="check" 
-                    width={40}
-                    height={40}
-                    className="w-8 h-8 md:w-10 md:h-10"
-                  />
+    <span className="ic">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * Features section ("Why you'll love it" bento grid).
+ * `children` is rendered after the grid inside the same section (the About block goes there).
+ */
+export default function WhyYouLoveIt({ children }: { children?: ReactNode }) {
+  return (
+    <section className="block" id="features">
+      <div className="wrap">
+        <div className="feat-head">
+          <div>
+            <span className="kicker">Features</span>
+            <h2 className="h2 serif">
+              Why you’ll{" "}
+              <span className="it" style={{ color: "#3D6698" }}>
+                love it.
+              </span>
+            </h2>
+          </div>
+          <p className="lead">Verified clients and pros, secure payments, and dual reviews you can trust.</p>
+        </div>
+
+        <div className="bento">
+          <div className="tile t-review">
+            <span className="stars" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <svg key={i} width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <path d={STAR} />
+                </svg>
+              ))}
+            </span>
+            <Icon>
+              <path d="M7 10h10M7 14h6" />
+              <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l.9-4.6A8 8 0 1 1 21 12z" />
+            </Icon>
+            <h3 className="serif" style={{ fontSize: 34, letterSpacing: "-0.5px" }}>
+              Dual review system
+            </h3>
+            <p>Clients review pros and pros review clients, so everyone stays accountable.</p>
+            <Phone className="md" screen="ReviewsShowcase.webp" alt="Booqly app: reviews" />
+          </div>
+
+          <div className="tile t-id">
+            <Icon>
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="9" cy="11" r="2" />
+              <path d="M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h4M14 13h3" />
+            </Icon>
+            <h3>Verified IDs, licenses &amp; documents</h3>
+            <p>Every pro is checked before they can take bookings.</p>
+          </div>
+
+          <div className="tile t-pay">
+            <Icon>
+              <rect x="2" y="5" width="20" height="14" rx="3" />
+              <path d="M2 10h20M6 15h4" />
+            </Icon>
+            <h3>Secure booking &amp; payments</h3>
+            <div className="chips">
+              {["Apple Pay", "Google Pay", "Debit card", "Mastercard", "Cash"].map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </div>
+          </div>
+
+          <div className="tile t-reels">
+            <div>
+              <Icon>
+                <rect x="5" y="2" width="14" height="20" rx="3" />
+                <path d="m10 9 5 3-5 3z" />
+              </Icon>
+              <h3>Reels-style beauty feed</h3>
+              <p>Discover looks and the pros behind them, one swipe at a time.</p>
+            </div>
+            <div className="reels" aria-hidden="true">
+              {["venue-1.jpg", "venue-2.jpg", "venue-3.jpg"].map((f) => (
+                <div key={f}>
+                  <img src={`/assets/${f}`} alt="" loading="lazy" />
                 </div>
-                <span className="text-base max-[421px]:text-sm md:text-lg lg:text-xl text-[#1E1E1E] font-light">
-                  {feature}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          <div className="tile t-chat">
+            <Icon>
+              <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l.9-4.6A8 8 0 1 1 21 12z" />
+              <rect x="8" y="9" width="8" height="6" rx="1" />
+            </Icon>
+            <h3>Built-in chat &amp; photo sharing</h3>
+            <p>Share inspiration and confirm details before the appointment.</p>
+          </div>
+
+          <a className="tile t-cta" href="#download">
+            <b>See it on your phone</b>
+            <span>
+              Download the app
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
+          </a>
+
+          <div className="tile t-grow">
+            <Icon>
+              <path d="M3 20h18M6 16v-5M11 16V7M16 16v-8M21 4l-5 4-5-3-6 4" />
+            </Icon>
+            <span>
+              <h3>Growth tools for pros &amp; suites</h3>
+              <p>Everything you need to grow, in one place.</p>
+            </span>
+            <div className="chips">
+              {["Booking analytics", "Tips & earnings", "Promotions", "Referral codes", "Team performance"].map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Center Column (Phone Mockup) - Stay in middle */}
-        <div className="relative flex justify-center order-2 lg:order-2">
-          <div className="relative transition-all duration-700 hover:rotate-2 hover:scale-105">
-            <Image 
-              src="/images/mobile+widget+circle5.png" 
-              alt="Booqly App Preview" 
-              width={420}
-              height={840}
-              className="w-[280px] md:w-[350px] lg:w-[420px] drop-shadow-2xl"
-            />
-          </div>
-        </div>
-
-        {/* Right Column (Heading + Description + CTAs) - Appears first on mobile */}
-        <div className="text-center lg:text-left order-1 lg:order-3 lg:pl-8">
-          <p className="text-[#759CC9] font-semibold text-lg max-[421px]:text-base md:text-xl mb-4 tracking-wide">
-            Features
-          </p>
-          <h2 className="text-2xl max-[421px]:text-xl md:text-3xl lg:text-4xl font-bold text-[#0E1724]">
-            Why You’ll Love It
-          </h2>
-          <div className="mt-6 text-[#1E1E1E] text-base max-[421px]:text-sm md:text-lg leading-relaxed font-light max-w-md mx-auto lg:mx-0">
-            <p>
-              Verified clients and pros, secure payments, and dual reviews you can trust.
-            </p>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-wrap justify-center lg:justify-start gap-4 mt-10">
-            <a 
-              href="#" 
-              className="transition-transform active:scale-95 hover:opacity-90"
-            >
-              <Image 
-                src="/images/Mobile-app-store-badge.svg" 
-                alt="Download on App Store" 
-                width={120}
-                height={48}
-                className="h-10 md:h-12" 
-              />
-            </a>
-            <a
-              href="https://play.google.com/store/apps/details?id=com.booqlyapp&pcampaignid=web_share"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-transform active:scale-95 hover:opacity-90"
-            >
-              <Image 
-                src="/images/Mobile-app-google-play.svg" 
-                alt="Get it on Google Play" 
-                width={135}
-                height={48}
-                className="h-10 md:h-12" 
-              />
-            </a>
-          </div>
-        </div>
-
+        {children}
       </div>
     </section>
   );
-};
-
-export default WhyYouLoveIt;
+}

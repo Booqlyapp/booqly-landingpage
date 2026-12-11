@@ -1,0 +1,33 @@
+/* Booqly website: Our Founder page */
+.sub-hero{position:relative;background:var(--navy);color:#FFFFFF;padding-bottom:96px}
+.sub-hero .h1{font-size:84px}
+.sub-hero .lead{color:#C9D1DE;max-width:640px}
+.story{max-width:780px;margin:0 auto;padding:0 48px}
+.road{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:-56px;position:relative;z-index:3}
+.road div{background:#FFFFFF;border:1px solid var(--line);border-radius:22px;padding:20px 18px;box-shadow:0 20px 40px -28px rgba(15,22,38,.45)}
+.road b{display:block;font-family:var(--font-playfair),'Playfair Display',serif;font-weight:800;font-size:34px;line-height:1;color:var(--pink-m)}
+.road span{display:block;margin-top:10px;font-size:15px;font-weight:600;line-height:1.35}
+.road li:last-child div{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
+.story p{margin:0 0 26px;font-size:20px;line-height:1.8;color:#2A3346}
+.story p.first::first-letter{float:left;font-family:var(--font-playfair),'Playfair Display',serif;font-weight:800;font-size:92px;line-height:.82;margin:8px 14px 0 0;color:var(--plum)}
+.story p.turn{margin:56px 0;padding:8px 0 8px 28px;border-left:4px solid var(--pink-m);font-family:var(--font-playfair),'Playfair Display',serif;font-weight:800;font-size:40px;line-height:1.2;color:var(--navy)}
+.born{margin:80px auto 0;max-width:1000px;border-radius:40px;background:linear-gradient(135deg,#0F1626 0%,#2F5A8A 60%,#7A2752 130%);color:#FFFFFF;text-align:center;padding:80px 48px;position:relative;overflow:hidden}
+.born .big{margin:0;font-family:var(--font-playfair),'Playfair Display',serif;font-weight:800;font-size:56px;line-height:1.08}
+.born p{margin:18px 0 0;font-size:21px;line-height:1.6;color:#E6EEF8}
+.born .testimony{color:var(--pink-m);font-weight:600}
+.born .xo{display:block;margin-top:34px;font-family:var(--font-playfair),'Playfair Display',serif;font-weight:800;font-size:44px;color:var(--pink)}
+.born .sign{display:inline-block;margin-top:10px;padding:10px 20px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:16px;font-weight:600}
+@container site (max-width: 760px) {
+.sub-hero{padding-bottom:72px}
+.sub-hero .h1{font-size:52px}
+.story{padding:0 20px}
+.road{grid-template-columns:1fr 1fr;gap:10px;margin-top:-40px}
+.road li:last-child{grid-column:span 2}
+.road b{font-size:28px}
+.story p{font-size:17px}
+.story p.first::first-letter{font-size:70px}
+.story p.turn{font-size:28px;margin:40px 0}
+.born{margin:56px 20px 0;padding:52px 24px;border-radius:28px}
+.born .big{font-size:36px}
+.born p{font-size:17px}
+}

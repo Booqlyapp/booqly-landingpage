@@ -37,9 +37,9 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://booqlyapp.com"),
   icons: {
     icon: [
-      { url: '/images/booqlyfavicon.png', type: 'image/png' },
+      { url: '/web/booqly-icon.png', type: 'image/png' },
     ],
-    apple: '/images/booqlyfavicon.png',
+    apple: '/web/booqly-icon.png',
   },
   openGraph: {
     title: "Booqly App",
