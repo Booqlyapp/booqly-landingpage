@@ -44,7 +44,8 @@ export function middleware(request: NextRequest) {
         url.pathname.startsWith('/screens/') ||
         url.pathname.startsWith('/assets/') ||
         url.pathname.startsWith('/fonts/') ||
-        url.pathname.startsWith('/public/')) {
+        url.pathname.startsWith('/public/') ||
+        url.pathname.startsWith('/.well-known/')) {
       return NextResponse.next();
     }
     
